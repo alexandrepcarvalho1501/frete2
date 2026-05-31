@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Carga - Alexandre Carvalho</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#0f172a;
+color:white;
+padding:10px;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+}
+
+.header{
+background:#1e293b;
+padding:15px;
+border-radius:12px;
+margin-bottom:10px;
+text-align:center;
+}
+
+.header h1{
+font-size:24px;
+}
+
+.header p{
+color:#94a3b8;
+}
+
+.tabela{
+background:#1e293b;
+border-radius:12px;
+overflow:auto;
+}
+
+table{
+width:100%;
+min-width:900px;
+border-collapse:collapse;
+}
+
+th{
+background:#111827;
+padding:12px;
+font-size:13px;
+}
+
+td{
+padding:5px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+border:none;
+border-radius:6px;
+background:#334155;
+color:white;
+}
+
+.totalLinha{
+background:#052e16;
+color:#4ade80;
+font-weight:bold;
+}
+
+.rodape{
+margin-top:10px;
+background:#1e293b;
+padding:15px;
+border-radius:12px;
+}
+
+.contador{
+font-size:22px;
+text-align:center;
+font-weight:bold;
+color:#38bdf8;
+margin-bottom:10px;
+}
+
+.totalGeral{
+font-size:28px;
+color:#22c55e;
+font-weight:bold;
+text-align:center;
+margin-bottom:15px;
+}
+
+.botoes{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+
+button{
+flex:1;
+min-width:150px;
+border:none;
+padding:12px;
+border-radius:8px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+.add{background:#16a34a;}
+.remove{background:#dc2626;}
+.save{background:#2563eb;}
+.clear{background:#475569;}
+
+@media(max-width:700px){
+.botoes{
+flex-direction:column;
+}
+button{
+width:100%;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<h1>Controle de Carga</h1>
+<p>Alexandre Carvalho</p>
+</div>
+
+<div class="tabela">
+
+<table>
+
+<thead>
+<tr>
+<th>Data</th>
+<th>Local</th>
+<th>Produto</th>
+<th>Peso (Ton)</th>
+<th>Valor/Ton</th>
+<th>Total</th>
+</tr>
+</thead>
+
+<tbody id="tabelaBody"></tbody>
+
+</table>
+
+</div>
+
+<div class="rodape">
+
+<div class="contador" id="contadorViagens">
+🚛 Viagens: 1
+</div>
+
+<div class="totalGeral" id="totalGeral">
+R$ 0,00
+</div>
+
+<div class="botoes">
+
+<button class="add" onclick="adicionarLinha()">
+➕ Nova Linha
+</button>
+
+<button class="remove" onclick="removerLinha()">
+➖ Excluir Linha
+</button>
+
+<button class="save" onclick="salvarArquivo()">
+💾 Salvar Arquivo
+</button>
+
+<button class="save" onclick="document.getElementById('arquivoImportar').click()">
+📂 Buscar Dados Salvos
+</button>
+
+<input type="file" id="arquivoImportar" accept=".json" style="display:none">
+
+<button class="clear" onclick="limparTudo()">
+🗑️ Limpar Tudo
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function atualizarContador(){
+const quantidade=document.querySelectorAll("#tabelaBody tr").length;
+document.getElementById("contadorViagens").innerHTML=
+"🚛 Viagens: "+quantidade;
+}
+
+function adicionarLinha(){
+
+const tbody=document.getElementById("tabelaBody");
+
+const tr=document.createElement("tr");
+
+tr.innerHTML=`
+<td><input type="date"></td>
+
+<td><input type="text" placeholder="Local"></td>
+
+<td>
+<select>
+<option>Soja</option>
+<option>Milho</option>
+<option>Sorgo</option>
+<option>Quirela</option>
+<option>Fertilizante</option>
+<option>Semente</option>
+<option>Ração</option>
+</select>
+</td>
+
+<td>
+<input type="number" class="peso" step="0.001">
+</td>
+
+<td>
+<input type="number" class="valor" step="0.01">
+</td>
+
+<td>
+<input type="text" class="totalLinha" readonly value="0,00">
+</td>
+`;
+
+tbody.appendChild(tr);
+
+atualizarContador();
+}
+
+function removerLinha(){
+
+const linhas=document.querySelectorAll("#tabelaBody tr");
+
+if(linhas.length>1){
+
+linhas[linhas.length-1].remove();
+
+calcular();
+atualizarContador();
+
+}
+}
+
+function calcular(){
+
+let totalGeral=0;
+
+document.querySelectorAll("#tabelaBody tr").forEach(linha=>{
+
+let peso=parseFloat(linha.querySelector(".peso").value)||0;
+
+let valor=parseFloat(linha.querySelector(".valor").value)||0;
+
+let total=peso*valor;
+
+linha.querySelector(".totalLinha").value=
+total.toLocaleString("pt-BR",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+
+totalGeral+=total;
+
+});
+
+document.getElementById("totalGeral").innerHTML=
+totalGeral.toLocaleString("pt-BR",{
+style:"currency",
+currency:"BRL"
+});
+
+}
+
+document.addEventListener("input",function(e){
+
+if(
+e.target.classList.contains("peso") ||
+e.target.classList.contains("valor")
+){
+calcular();
+}
+
+});
+
+function salvarArquivo(){
+
+let dados=[];
+
+document.querySelectorAll("#tabelaBody tr")
+.forEach(linha=>{
+
+dados.push({
+
+data:linha.querySelector('input[type="date"]').value,
+local:linha.querySelector('input[type="text"]').value,
+produto:linha.querySelector("select").value,
+peso:linha.querySelector(".peso").value,
+valorTon:linha.querySelector(".valor").value
+
+});
+
+});
+
+const blob=new Blob(
+[JSON.stringify(dados,null,2)],
+{type:"application/json"}
+);
+
+const link=document.createElement("a");
+
+link.href=URL.createObjectURL(blob);
+
+link.download="controle_carga.json";
+
+link.click();
+
+}
+
+document.getElementById("arquivoImportar").addEventListener("change",function(event){
+
+const arquivo=event.target.files[0];
+
+if(!arquivo) return;
+
+const leitor=new FileReader();
+
+leitor.onload=function(e){
+
+const dados=JSON.parse(e.target.result);
+
+document.getElementById("tabelaBody").innerHTML="";
+
+dados.forEach(item=>{
+
+adicionarLinha();
+
+const linha=document.querySelectorAll("#tabelaBody tr")[
+document.querySelectorAll("#tabelaBody tr").length-1
+];
+
+linha.querySelector('input[type="date"]').value=item.data||"";
+linha.querySelector('input[type="text"]').value=item.local||"";
+linha.querySelector("select").value=item.produto||"Soja";
+linha.querySelector(".peso").value=item.peso||"";
+linha.querySelector(".valor").value=item.valorTon||"";
+
+});
+
+calcular();
+atualizarContador();
+
+};
+
+leitor.readAsText(arquivo);
+
+});
+
+function limparTudo(){
+
+if(confirm("Deseja apagar todos os registros?")){
+
+document.getElementById("tabelaBody").innerHTML="";
+
+adicionarLinha();
+
+document.getElementById("totalGeral").innerHTML="R$ 0,00";
+
+atualizarContador();
+
+}
+
+}
+
+adicionarLinha();
+
+</script>
+
+</body>
+</html>
